@@ -20,15 +20,17 @@ interface TMDBResponse {
   total_results: number;
 }
 
+interface MovieSearchResult {
+  results: Movie[];
+  total_pages: number;
+}
+
 export async function movieSearch({
   query,
   page = 1,
-}: MovieSearchParams): Promise<Movie[]> {
+}: MovieSearchParams): Promise<MovieSearchResult> {
   const cleanQuery = query.trim();
-
-  if (!cleanQuery) {
-    return [];
-  }
+  if (!cleanQuery) return { results: [], total_pages: 0 };
 
   try {
     const response = await axiosInstance.get<TMDBResponse>("/search/movie", {
@@ -40,19 +42,12 @@ export async function movieSearch({
       },
     });
 
-    return response.data.results;
+    return {
+      results: response.data.results,
+      total_pages: response.data.total_pages,
+    };
   } catch (error) {
     console.error("TMDB request failed:", error);
-
-    if (axios.isAxiosError(error)) {
-      if (error.response?.status === 401) {
-        throw new Error("❌ Invalid API token.");
-      }
-      if (error.response?.status === 404) {
-        throw new Error("🔍 Movies not found.");
-      }
-    }
-
-    throw new Error("⚠️ Failed to fetch movies. Try again later.");
+    throw new Error("Failed to fetch movies");
   }
 }
