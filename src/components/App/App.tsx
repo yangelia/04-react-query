@@ -21,13 +21,9 @@ const App = () => {
   const [page, setPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const { data, isLoading, isError, refetch } = useQuery<
-    MovieSearchResult,
-    Error
-  >({
+  const { data, isLoading, isError } = useQuery<MovieSearchResult, Error>({
     queryKey: ["movies", query, page],
     queryFn: () => movieSearch({ query, page }),
-    enabled: false,
     staleTime: 0,
   });
 
@@ -38,12 +34,10 @@ const App = () => {
     if (!submitValue.trim()) return;
     setQuery(submitValue);
     setPage(1);
-    refetch();
   };
 
   const handlePageChange = ({ selected }: { selected: number }) => {
     setPage(selected + 1);
-    refetch();
   };
 
   const handleSelect = (movie: Movie) => setSelectedMovie(movie);
@@ -54,28 +48,26 @@ const App = () => {
       <div className={styles.container}>
         <SearchBar onSubmit={handleSubmit} />
 
+        {totalPages > 1 && (
+          <ReactPaginate
+            pageCount={totalPages}
+            pageRangeDisplayed={5}
+            marginPagesDisplayed={1}
+            onPageChange={handlePageChange}
+            forcePage={page - 1}
+            containerClassName={styles.pagination}
+            activeClassName={styles.active}
+            nextLabel="→"
+            previousLabel="←"
+          />
+        )}
+
         {isLoading && <Loader />}
 
         {isError ? (
           <ErrorMessage />
         ) : (
-          <>
-            <MovieGrid onSelect={handleSelect} movies={movies} />
-
-            {totalPages > 1 && (
-              <ReactPaginate
-                pageCount={totalPages}
-                pageRangeDisplayed={5}
-                marginPagesDisplayed={1}
-                onPageChange={handlePageChange}
-                forcePage={page - 1}
-                containerClassName={styles.pagination}
-                activeClassName={styles.active}
-                nextLabel="→"
-                previousLabel="←"
-              />
-            )}
-          </>
+          <MovieGrid onSelect={handleSelect} movies={movies} />
         )}
 
         {selectedMovie && (
