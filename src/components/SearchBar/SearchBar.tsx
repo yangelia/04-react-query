@@ -6,7 +6,7 @@ export interface SearchBarProps {
 }
 
 const SearchBar = ({ onSubmit }: SearchBarProps) => {
-  const handleSubmit = (formData: FormData) => {
+  const handleSubmit = async (formData: FormData) => {
     const inputValue = (formData.get("query") as string).trim();
 
     if (!inputValue) {
@@ -35,13 +35,7 @@ const SearchBar = ({ onSubmit }: SearchBarProps) => {
           Powered by TMDB
         </a>
 
-        <form
-          className={styles.form}
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleSubmit(new FormData(e.currentTarget));
-          }}
-        >
+        <form className={styles.form} action={handleSubmit}>
           <input
             className={styles.input}
             type="text"

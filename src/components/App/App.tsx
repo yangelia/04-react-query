@@ -1,8 +1,9 @@
-import { useState } from "react";
-//import { toast } from "react-hot-toast";
-import { useQuery } from "@tanstack/react-query";
+import { useState, useEffect, useMemo } from "react";
+import { toast } from "react-hot-toast";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import ReactPaginate from "react-paginate";
 import styles from "./App.module.css";
+
 import { movieSearch } from "../../services/movieService";
 import SearchBar from "../SearchBar/SearchBar";
 import MovieGrid from "../MovieGrid/MovieGrid";
@@ -21,14 +22,25 @@ const App = () => {
   const [page, setPage] = useState(1);
   const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
 
-  const { data, isLoading, isError } = useQuery<MovieSearchResult, Error>({
+  const { data, isLoading, isError, isSuccess } = useQuery<
+    MovieSearchResult,
+    Error
+  >({
     queryKey: ["movies", query, page],
     queryFn: () => movieSearch({ query, page }),
-    staleTime: 0,
+    enabled: !!query,
+    placeholderData: keepPreviousData,
   });
 
-  const movies = data?.results || [];
-  const totalPages = data?.total_pages || 0;
+  const movies = useMemo(() => data?.results ?? [], [data]);
+  const totalPages = data?.total_pages ?? 0;
+  const moviesLength = movies.length;
+
+  useEffect(() => {
+    if (isSuccess && moviesLength === 0) {
+      toast("No movies found for your query");
+    }
+  }, [isSuccess, moviesLength]);
 
   const handleSubmit = (submitValue: string) => {
     if (!submitValue.trim()) return;
@@ -63,10 +75,9 @@ const App = () => {
         )}
 
         {isLoading && <Loader />}
+        {isError && <ErrorMessage />}
 
-        {isError ? (
-          <ErrorMessage />
-        ) : (
+        {!isLoading && !isError && (
           <MovieGrid onSelect={handleSelect} movies={movies} />
         )}
 
